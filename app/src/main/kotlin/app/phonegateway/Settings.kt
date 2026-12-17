@@ -18,6 +18,21 @@ class Settings(ctx: Context) {
         get() = p.getString("jobWebhook", "") ?: ""
         set(v) { p.edit().putString("jobWebhook", v.trim()).apply() }
 
+    var provisionedWebhookUrl: String
+        get() = p.getString("provisionedWebhook", "") ?: ""
+        set(v) { p.edit().putString("provisionedWebhook", v.trim()).apply() }
+
+    var provisionedJobWebhookUrl: String
+        get() = p.getString("provisionedJobWebhook", "") ?: ""
+        set(v) { p.edit().putString("provisionedJobWebhook", v.trim()).apply() }
+
+    fun resetWebhooks(): Boolean {
+        if (provisionedWebhookUrl.isEmpty() && provisionedJobWebhookUrl.isEmpty()) return false
+        if (provisionedWebhookUrl.isNotEmpty()) webhookUrl = provisionedWebhookUrl
+        if (provisionedJobWebhookUrl.isNotEmpty()) jobWebhookUrl = provisionedJobWebhookUrl
+        return true
+    }
+
     val token: String
         get() {
             val t = p.getString("token", null)

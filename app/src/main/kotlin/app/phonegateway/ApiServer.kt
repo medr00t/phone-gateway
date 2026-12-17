@@ -104,7 +104,13 @@ class ApiServer(private val settings: Settings, port: Int, private val ctx: andr
                     if (!o.has(k)) continue
                     val v = o.optString(k, "").trim()
                     if (v.isNotEmpty() && !(v.startsWith("http://") || v.startsWith("https://"))) return bad("$k doit commencer par http:// ou https://")
-                    if (k == "jobWebhookUrl") settings.jobWebhookUrl = v else settings.webhookUrl = v
+                    if (k == "jobWebhookUrl") {
+                        settings.jobWebhookUrl = v
+                        if (v.isNotEmpty()) settings.provisionedJobWebhookUrl = v
+                    } else {
+                        settings.webhookUrl = v
+                        if (v.isNotEmpty()) settings.provisionedWebhookUrl = v
+                    }
                 }
                 json(Response.Status.OK, JSONObject().put("jobWebhookUrl", settings.jobWebhookUrl).put("webhookUrl", settings.webhookUrl))
             }

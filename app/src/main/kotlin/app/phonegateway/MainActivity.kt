@@ -158,7 +158,7 @@ class MainActivity : ComponentActivity() {
     private fun missingPermissions() = allPermissions.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
     private fun batteryOk() = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
 
-    private fun homeSignature() = "${GatewayService.running}|${localAddresses()}|${settings.token}|${settings.port}|${missingPermissions().size}|${batteryOk()}"
+    private fun homeSignature() = "${GatewayService.running}|${localAddresses()}|${settings.token}|${settings.port}|${missingPermissions().size}|${batteryOk()}|${webhookHealth().label}"
 
     private fun homeView(): View {
         val running = GatewayService.running
@@ -186,7 +186,24 @@ class MainActivity : ComponentActivity() {
         for ((name, ip) in addrs) col.addView(copyRow(name, "http://$ip:${settings.port}"))
         col.addView(copyRow("Utilisateur", "sms"))
         col.addView(copyRow("Mot de passe", settings.token))
+        col.addView(webhookRow())
         return scroll(col)
+    }
+
+    private fun webhookHealth() = WebhookHealth_.overall(
+        WebhookHealth_.of(settings.webhookUrl, settings.provisionedWebhookUrl),
+        WebhookHealth_.of(settings.jobWebhookUrl, settings.provisionedJobWebhookUrl)
+    )
+
+    private fun webhookRow(): View {
+        val health = webhookHealth()
+        val color = when (health) { WebhookHealth.MATCHES -> ok; WebhookHealth.CUSTOM -> muted; else -> bad }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12)); background = rounded(soft, 12)
+            addView(TextView(context).apply { text = "Webhooks"; textSize = 15f; setTextColor(ink) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(chip(health.label, color))
+        }
     }
 
     private class Entry(val at: Long, val icon: Int, val title: String, val detail: String, val badge: String, val color: Int, val full: String)
@@ -313,6 +330,17 @@ class MainActivity : ComponentActivity() {
         col.addView(fieldLabel("Port")); col.addView(port)
         col.addView(fieldLabel("Webhook statuts")); col.addView(jobHook)
         col.addView(fieldLabel("Webhook SMS reçus")); col.addView(smsHook)
+        col.addView(webhookRow())
+        col.addView(button("Réinitialiser les webhooks", primary, outline = true) {
+            if (settings.resetWebhooks()) {
+                jobHook.setText(settings.jobWebhookUrl)
+                smsHook.setText(settings.webhookUrl)
+                shownSignature = ""
+                toast("Webhooks réinitialisés")
+            } else {
+                toast("Aucune valeur du serveur enregistrée. Utilisez « Activer » dans le backoffice.")
+            }
+        })
         col.addView(switchRow("Démarrage automatique", auto))
         val roleSms = Switch(this).apply { isChecked = settings.roleSms }
         val roleUssd = Switch(this).apply { isChecked = settings.roleUssd }
